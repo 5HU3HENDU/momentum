@@ -21,7 +21,9 @@ Each stock is a coloured line; tap a line for the stock name, tap legend to isol
 
 ## Files
 
-- `index.html` — graph page (data embedded)
+- `index.html` — main page: all-NSE VP Force AUC ranking, click stock for 5-day price/volume/VP graph (mobile-first)
+- `sensex.html` — Sensex 30 + Quick Heal metric graph
+- `all.html` — redirect stub to index
 - `metrics.json` — computed metrics, 31 stocks x 11 sessions
 - `build.py` — fetch (Yahoo Finance) + compute. Latest session close is null in Yahoo candles; build uses `meta.regularMarketPrice`.
 
