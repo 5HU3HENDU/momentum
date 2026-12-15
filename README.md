@@ -26,3 +26,14 @@ Each stock is a coloured line; tap a line for the stock name, tap legend to isol
 - `build.py` — fetch (Yahoo Finance) + compute. Latest session close is null in Yahoo candles; build uses `meta.regularMarketPrice`.
 
 Next: scale to 3–4k stocks from NSE/BSE bhavcopy (brainstorm stage, universe/filter undecided).
+
+## All stocks ranking (`all.html`)
+
+All NSE EQ stocks (2,514 qualifying, 15 Dec 2026), last 7 sessions (7–15 Dec 2026):
+
+- Daily VP Force as above (50-session median volume baseline).
+- **AUC** = trapezoidal area under daily VP Force curve over 7 sessions, dx=1: `Σ (VP_i + VP_{i+1})/2`. Ranked descending.
+- Tap a stock: last-5-day price, volume and VP Force graphs.
+- Quick Heal ranks **#1, AUC 21,185**. Reliance #2,200, AUC -6.2.
+- Data: NSE bhavcopy (`sec_bhavdata_full`), cached locally in `bhavcopy/` (not pushed). Holiday files duplicate previous session — deduped by hash in `build_all.py`.
+- `build_all.py` regenerates `all-data.json`; data is embedded in `all.html` for portability.
