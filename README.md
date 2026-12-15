@@ -21,7 +21,7 @@ Each stock is a coloured line; tap a line for the stock name, tap legend to isol
 
 ## Files
 
-- `index.html` — main page: all-NSE VP Force AUC ranking, click stock for 5-day price/volume/VP graph (mobile-first)
+- `index.html` — main page: all-NSE VP Force AUC ranking, click stock for popup with 5-day price/volume/VP graphs (mobile-first, near-fullscreen sheet on phones); sortable columns, honest showing-X-of-Y counts with show-more, sticky search/filters/header
 - `sensex.html` — Sensex 30 + Quick Heal metric graph
 - `all.html` — redirect stub to index
 - `metrics.json` — computed metrics, 31 stocks x 11 sessions
@@ -29,13 +29,13 @@ Each stock is a coloured line; tap a line for the stock name, tap legend to isol
 
 Next: scale to 3–4k stocks from NSE/BSE bhavcopy (brainstorm stage, universe/filter undecided).
 
-## All stocks ranking (`all.html`)
+## All stocks ranking (`index.html`)
 
 All NSE EQ stocks (2,514 qualifying, 15 Dec 2026), last 7 sessions (7–15 Dec 2026):
 
 - Daily VP Force as above (50-session median volume baseline).
 - **AUC** = trapezoidal area under daily VP Force curve over 7 sessions, dx=1: `Σ (VP_i + VP_{i+1})/2`. Ranked descending.
-- Tap a stock: last-5-day price, volume and VP Force graphs.
+- Tap a stock: popup (close button / backdrop / Esc) with last-5-day price, volume (single unit per chart) and VP Force (symlog scale) graphs. Ranking window is 7 sessions; popup graphs are the last 5, labelled as such.
 - Quick Heal ranks **#1, AUC 21,185**. Reliance #2,200, AUC -6.2.
 - Data: NSE bhavcopy (`sec_bhavdata_full`), cached locally in `bhavcopy/` (not pushed). Holiday files duplicate previous session — deduped by hash in `build_all.py`.
-- `build_all.py` regenerates `all-data.json`; data is embedded in `all.html` for portability.
+- `build_all.py` regenerates `all-data.json`; data is embedded in `index.html` for portability.
