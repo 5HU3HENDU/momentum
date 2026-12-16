@@ -29,7 +29,7 @@ for sym,m in series.items():
  if len(set(p))<2 or len(set(v))<2: continue
  best=max((min(corr(p[-n:],list(range(n))),corr(v[-n:],list(range(n)))),n) for n in range(3,8)); n=best[1]; rp=corr(p[-n:],list(range(n))); rv=corr(v[-n:],list(range(n))); stocks.append({"s":sym,"name":names.get(sym,sym),"r":round(best[0],3),"win":n,"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
 stocks.sort(key=lambda x:-x["r"])
-data={"dates":[d.isoformat() for d in dates],"stocks":stocks}
+data={"mylist":['CPPLUS', 'ANANDRATHI', 'ATHERENERG', '360ONE', 'ACEVECTOR', 'ACMESOLAR', 'AEQUS', 'AFFLE', 'ALGOQUANT', 'ARE&M', 'ANGELONE', 'AQYLON', 'ARCIL', 'AIIL', 'AVANCE', 'AVANTEL', 'CCAVENUE', 'BAJAJHLDNG', 'BELRISE', 'BEML', 'BDL', 'BEL', 'BHARTIARTL', 'BHARTIHEXA', 'GROWW', 'BSOFT', 'BBOX', 'BLS', 'BLUECLOUDS', 'BCG', 'BSE', 'NSE', 'CDSL', 'COFORGE', 'COMFINTE', 'CAMS', 'CRISIL', 'CUPID', 'CYIENT', 'DATAPATTNS', 'DELHIVERY', 'DELTACORP', 'DEVYANI', 'DIXON', 'EASEMYTRIP', 'ECLERX', 'EMPOWER', 'ESDS', 'ETERNAL', 'FCSSOFT', 'FSL', 'FRACTAL', 'GATECH', 'GAJA', 'GENESYS', 'GMRAIRPORT', 'GTLINFRA', 'HAPPSTMNDS', 'HCLTECH', 'HDFCAMC', 'HEGAM', 'HEXT', 'HFCL', 'HAL', 'ICICIAMC', 'IDFCFIRSTB', 'IEX', 'IRCTC', 'IRFC', 'INDOTHAI', 'INDUSTOWER', 'NAUKRI', 'INFY', 'INTELLECT', 'IGIL', 'IKS', 'ITI', 'JIOFIN', 'JPL', 'KAYNES', 'KELLTONTEC', 'KFINTECH', 'KPITTECH', 'LTTS', 'IXIGO', 'LENSKART', 'LTM', 'MCLOUD', 'MEESHO', 'MILKYMIST', 'MONEYVIEW', 'MOSCHIP', 'MPHASIS', 'MCX', 'NAZARA', 'NETWEB', 'NAM-INDIA', 'NUVAMA', 'PAYTM', 'MOBIKWIK', 'KISSHT', 'PACEDIGITK', 'POLICYBZR', 'PERSISTENT', 'PINELABS', 'PREMIERENE', 'PVRINOX', 'RSYSTEMS', 'RADICO', 'RVNL', 'RAILTEL', 'REDINGTON', 'RCOM', 'RITES', 'SAGILITY', 'SBIFUNDS', 'SHADOWFAX', 'SHAREINDIA', 'SHIPROCKET', 'SKYWAYS', 'STLNETWORK', 'SUBEXLTD', 'SWIGGY', 'TATACOMM', 'TCS', 'TATAELXSI', 'TATAINVEST', 'TATATECH', 'TECHM', 'TEJASNET', 'TURTLEMINT', 'UBL', 'UNITDSPR', 'URBANCO', 'UTIAMC', 'VAKRANGEE', 'VIKRAMSOLR', 'IDEA', 'WAAREEENER', 'CORDELIA', 'WIPRO', 'XTRANET', 'YATRA', 'ZAGGLE', 'PFOCUS', 'STLTECH', 'SYRMA', 'TONBO', 'TFCILTD', 'WEBELSOLAR', 'ZENTEC', 'AMAGI'],"dates":[d.isoformat() for d in dates],"stocks":stocks}
 open(os.path.join(BASE,"r-data.json"),"w").write(json.dumps(data))
 print(len(stocks),stocks[0],stocks[-1])
 for s in stocks:
@@ -55,13 +55,13 @@ footer{color:#6b7686;font-size:12px;padding:16px;line-height:1.6;max-width:1100p
 </style></head><body>
 <header><h1>Co-Trend: Price ↑ + Volume ↑</h1>
 <div class="sub">For each stock, best window of last 3–7 trading days (<span id="dates"></span>): score = min(corr(price, time), corr(volume, time)) in that window. High only if BOTH price and volume rising. Sorted highest first. <a href="index.html">← VP Force ranking</a></div>
-<div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest score first</button><button data-turn="0">All turnover</button><button data-turn="1">≥₹1cr/day</button><button data-turn="5">≥₹5cr/day</button><button data-turn="10">≥₹10cr/day</button></div></header>
+<div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest score first</button><button id="mylist">My List</button><button data-turn="0">All turnover</button><button data-turn="1">≥₹1cr/day</button><button data-turn="5">≥₹5cr/day</button><button data-turn="10">≥₹10cr/day</button></div></header>
 <main><div class="count" id="count"></div><div class="grid" id="grid"></div><div style="text-align:center;margin:16px"><button id="more">Show more</button></div></main>
 <footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), best window only. Score is min of the two trend correlations, raw values. Source: NSE bhavcopy.</footer>
 <script>
 const DATA=__DATA__;
 document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];
-let dir=1,shown=120,minTurn=1;
+let dir=1,shown=120,minTurn=1,myOnly=false;const MY=new Set(DATA.mylist||[]);try{const saved=JSON.parse(localStorage.getItem('cotrend-chips')||'{}');if(saved.dir)dir=saved.dir;if(saved.minTurn!==undefined)minTurn=saved.minTurn;if(saved.myOnly!==undefined)myOnly=saved.myOnly;}catch(e){} function saveChips(){try{localStorage.setItem('cotrend-chips',JSON.stringify({dir,minTurn,myOnly}))}catch(e){}}
 const fmtV=v=>v>=1e7?(v/1e7).toFixed(2)+' cr':v>=1e5?(v/1e5).toFixed(1)+' lakh':v.toLocaleString('en-IN');
 function graph(s){
  const W=360,PL=36,PR=36;const p=s.p.slice(-s.win),v=s.v.slice(-s.win),dates=DATA.dates.slice(-s.win);
@@ -85,7 +85,7 @@ function graph(s){
 }
 function render(){
  const q=document.getElementById('q').value.trim().toUpperCase();
- let list=DATA.stocks.filter(s=>(!q||s.s.includes(q)||(s.name||'').toUpperCase().includes(q))&&s.turn>=minTurn&&s.p[6]>=20);
+ let list=DATA.stocks.filter(s=>(!q||s.s.includes(q)||(s.name||'').toUpperCase().includes(q))&&(myOnly?MY.has(s.s):(s.turn>=minTurn&&s.p[6]>=20)));
  if(dir<0)list=[...list].reverse();
  const total=list.length; list=list.slice(0,shown);
  document.getElementById('count').textContent=`Showing ${list.length} of ${total} stocks · ${DATA.stocks.length} total with all 7 sessions`;
@@ -101,9 +101,10 @@ function render(){
 }
 document.getElementById('q').addEventListener('input',()=>{shown=120;render()});
 document.getElementById('more').onclick=()=>{shown+=120;render()};
-document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{minTurn=+b.dataset.turn;shown=120;document.querySelectorAll('[data-turn]').forEach(x=>x.style.outline=x===b?'2px solid #7cc4ff':'');render()});
-document.getElementById('flip').onclick=e=>{dir*=-1;shown=120;e.target.textContent=dir>0?'Show lowest score first':'Show highest score first';render()};
-document.querySelector('[data-turn="1"]').style.outline='2px solid #2563eb';render();
+document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{minTurn=+b.dataset.turn;saveChips();shown=120;document.querySelectorAll('[data-turn]').forEach(x=>x.style.outline=x===b?'2px solid #7cc4ff':'');render()});
+document.getElementById('mylist').onclick=e=>{myOnly=!myOnly;saveChips();shown=120;e.target.style.outline=myOnly?'2px solid #2563eb':'';e.target.textContent=myOnly?'My List: ON':'My List';render()};
+document.getElementById('flip').onclick=e=>{dir*=-1;saveChips();shown=120;e.target.textContent=dir>0?'Show lowest score first':'Show highest score first';render()};
+document.querySelectorAll('[data-turn]').forEach(x=>x.style.outline=+x.dataset.turn===minTurn?'2px solid #2563eb':'');const ml=document.getElementById('mylist');ml.style.outline=myOnly?'2px solid #2563eb':'';ml.textContent=myOnly?'My List: ON':'My List';document.getElementById('flip').textContent=dir>0?'Show lowest score first':'Show highest score first';render();
 </script></body></html>'''
 open(os.path.join(BASE,"r.html"),"w").write(html.replace("__DATA__",json.dumps(data)))
 print("r.html bytes",os.path.getsize(os.path.join(BASE,"r.html")))
