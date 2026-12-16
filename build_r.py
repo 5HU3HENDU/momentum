@@ -27,7 +27,7 @@ for sym,m in series.items():
  if len(m)<7: continue
  p=[m[d.isoformat()][0] for d in dates]; v=[m[d.isoformat()][1] for d in dates]
  if len(set(p))<2 or len(set(v))<2: continue
- t=list(range(7)); rp=corr(p,t); rv=corr(v,t); stocks.append({"s":sym,"name":names.get(sym,sym),"r":round(min(rp,rv),3),"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
+ best=max((min(corr(p[-n:],list(range(n))),corr(v[-n:],list(range(n)))),n) for n in range(3,8)); n=best[1]; rp=corr(p[-n:],list(range(n))); rv=corr(v[-n:],list(range(n))); stocks.append({"s":sym,"name":names.get(sym,sym),"r":round(best[0],3),"win":n,"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
 stocks.sort(key=lambda x:-x["r"])
 data={"dates":[d.isoformat() for d in dates],"stocks":stocks}
 open(os.path.join(BASE,"r-data.json"),"w").write(json.dumps(data))
@@ -54,7 +54,7 @@ footer{color:#93a1b5;font-size:12px;padding:16px;line-height:1.6;max-width:1100p
 @media(max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
 </style></head><body>
 <header><h1>Co-Trend: Price ↑ + Volume ↑</h1>
-<div class="sub">Score = min(corr(price, time), corr(volume, time)) over last 7 trading days (<span id="dates"></span>). High only if BOTH price and volume are rising. Sorted highest first. <a href="index.html">← VP Force ranking</a></div>
+<div class="sub">For each stock, best window of last 3–7 trading days (<span id="dates"></span>): score = min(corr(price, time), corr(volume, time)) in that window. High only if BOTH price and volume rising. Sorted highest first. <a href="index.html">← VP Force ranking</a></div>
 <div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest score first</button><button data-turn="0">All turnover</button><button data-turn="1">≥₹1cr/day</button><button data-turn="5">≥₹5cr/day</button><button data-turn="10">≥₹10cr/day</button></div></header>
 <main><div class="count" id="count"></div><div class="grid" id="grid"></div><div style="text-align:center;margin:16px"><button id="more">Show more</button></div></main>
 <footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), same 7 days. Score is min of the two trend correlations, raw values. Source: NSE bhavcopy.</footer>
@@ -84,7 +84,7 @@ function render(){
   const rank=DATA.stocks.indexOf(s)+1;
   const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
   return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <a class="name" style="color:#e8ecf3;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/finance/quote/${encodeURIComponent(s.s)}:NSE">${s.name||s.s} <span style="color:#93a1b5;font-size:13px">(${s.s}) ↗</span></a></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
-  <div class="meta">Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
+  <div class="meta">Best window: last ${s.win} sessions · Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
   <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p)}–₹${Math.max(...s.p)}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v))}</span></div>
   <div class="vals">Price: ${s.p.map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.map(fmtV).join(' → ')}</div></article>`;
  }).join('')||'<p>No stock matches.</p>';
