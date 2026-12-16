@@ -38,6 +38,14 @@ def log(*a):
     print(*a, flush=True)
 
 
+def summary(text):
+    """Write to the GitHub Actions run summary when running there."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+
+
 def fetch(url, tries=3):
     """Return bytes, or None when the file is not there / not usable."""
     for i in range(tries):
@@ -173,6 +181,7 @@ def build(sess, names, mylist):
     return {
         "mylist": mylist,
         "dates": [d.isoformat() for d in dates],
+        "through": dates[-1].strftime("%-d %b %Y"),
         "built": now.strftime("%-d %b %Y, %H:%M") + " IST",
         "stocks": stocks,
     }
@@ -180,8 +189,12 @@ def build(sess, names, mylist):
 
 STAMP_HTML = ('<footer><span id="stamp" style="display:block;margin-bottom:6px;color:#1c2430;font-weight:600">'
               '</span>Each graph: blue line')
-STAMP_JS = ("document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];\n"
-            "document.getElementById('stamp').textContent='Data through '+DATA.dates[6]"
+STAMP_ANCHOR = "document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];"
+STAMP_JS_OLD = (STAMP_ANCHOR + "\n"
+                "document.getElementById('stamp').textContent='Data through '+DATA.dates[6]"
+                "+' · page rebuilt '+DATA.built+' · source: NSE bhavcopy';")
+STAMP_JS = (STAMP_ANCHOR + "\n"
+            "document.getElementById('stamp').textContent='Data through '+DATA.through"
             "+' · page rebuilt '+DATA.built+' · source: NSE bhavcopy';")
 
 
@@ -202,11 +215,13 @@ def patch_template(head, tail):
         if "<footer>Each graph: blue line" not in head:
             raise SystemExit("footer anchor missing in r.html")
         head = head.replace("<footer>Each graph: blue line", STAMP_HTML, 1)
-    if "getElementById('stamp')" not in tail:
-        anchor = "document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];"
-        if anchor not in tail:
+    if STAMP_JS not in tail:
+        if STAMP_JS_OLD in tail:
+            tail = tail.replace(STAMP_JS_OLD, STAMP_JS, 1)
+        elif STAMP_ANCHOR in tail:
+            tail = tail.replace(STAMP_ANCHOR, STAMP_JS, 1)
+        else:
             raise SystemExit("dates anchor missing in r.html")
-        tail = tail.replace(anchor, STAMP_JS, 1)
     return head, tail
 
 
@@ -234,6 +249,9 @@ def main():
     same = old.get("dates") == data["dates"] and old.get("stocks") == data["stocks"]
     if same and not force:
         log("no new session since the last build (%s) - nothing to publish" % data["dates"][-1])
+        summary("- window: %s to %s\n- %d stocks traded all 7 sessions\n"
+                "- no new session since the last build; page left as it is"
+                % (data["dates"][0], data["dates"][-1], len(data["stocks"])))
         return 0
     if same:
         log("no new session, but --force given: rebuilding the page anyway")
@@ -245,6 +263,10 @@ def main():
     open(page_path, "w", encoding="utf-8").write(out)
     log("wrote r-data.json (%d bytes) and r.html (%d bytes)"
         % (os.path.getsize(data_path), os.path.getsize(page_path)))
+    summary("- window: %s to %s\n- %d stocks traded all 7 sessions\n- top: %s (%s)\n"
+            "- published: r.html rebuilt for data through %s"
+            % (data["dates"][0], data["dates"][-1], len(data["stocks"]),
+               data["stocks"][0]["s"], data["stocks"][0]["score"], data["through"]))
     return 0
 
 
