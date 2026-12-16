@@ -1,0 +1,43 @@
+name: Daily co-trend refresh (r.html)
+
+# Rebuilds r.html + r-data.json from the NSE bhavcopy.
+# NSE publishes the day's full bhavcopy around 18:25 IST, so the 17:00 IST run
+# carries whatever session is newest at that moment and the 18:45 IST run picks
+# up the day's own close once it is out. A run with no new session changes nothing.
+
+on:
+  schedule:
+    - cron: '30 11 * * 1-5'   # 17:00 IST, Monday to Friday
+    - cron: '15 13 * * 1-5'   # 18:45 IST, top-up once the day's bhavcopy is published
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-r
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rebuild r.html from NSE bhavcopy
+        run: python3 refresh_r.py
+
+      - name: Commit if the data moved
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- r.html r-data.json; then
+            echo "No new session since the last build; page left as it is."
+            exit 0
+          fi
+          LAST=$(python3 -c "import json;print(json.load(open('r-data.json'))['dates'][-1])")
+          git add r.html r-data.json
+          git commit -m "Co-trend refresh: data through $LAST"
+          git push
