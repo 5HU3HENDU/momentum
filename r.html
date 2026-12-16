@@ -1,20 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Co-Trend Score — Momentum</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0e14;color:#e8ecf3}
-header{position:sticky;top:0;background:#0b0e14ee;backdrop-filter:blur(8px);padding:14px 16px;border-bottom:1px solid #1e2635;z-index:5}
-h1{font-size:20px;margin:0 0 4px}.sub{color:#93a1b5;font-size:13px;line-height:1.45}.sub a{color:#7cc4ff}
-.controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}input{flex:1;min-width:180px;padding:11px 12px;border-radius:10px;border:1px solid #2a364a;background:#121826;color:#fff;font-size:16px}
-button{padding:11px 14px;border-radius:10px;border:1px solid #2a364a;background:#182135;color:#e8ecf3;font-size:14px;cursor:pointer}
-main{padding:12px;max-width:1100px;margin:auto}.count{color:#93a1b5;font-size:13px;margin:4px 4px 10px}
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f7f5ef;color:#1c2430}
+header{background:#f7f5efee;backdrop-filter:blur(8px);padding:14px 16px;border-bottom:1px solid #e3ddd0;z-index:5}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#6b7686;font-size:13px;line-height:1.45}.sub a{color:#2563eb}
+.controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}input{flex:1;min-width:180px;padding:11px 12px;border-radius:10px;border:1px solid #d8d2c4;background:#fff;color:#1c2430;font-size:16px}
+button{padding:11px 14px;border-radius:10px;border:1px solid #d8d2c4;background:#fff;color:#1c2430;font-size:14px;cursor:pointer}
+main{padding:12px;max-width:1100px;margin:auto}.count{color:#6b7686;font-size:13px;margin:4px 4px 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-.card{background:#121826;border:1px solid #1e2635;border-radius:14px;padding:12px}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.name{font-weight:700;font-size:17px}.rank{color:#93a1b5;font-size:12px}
-.r{font-size:22px;font-weight:800}.pos{color:#35d07f}.neg{color:#ff6b6b}.mid{color:#f5c542}
-.meta{color:#93a1b5;font-size:12px;margin:2px 0 8px}svg{width:100%;height:auto;display:block}
-.legend{font-size:12px;color:#93a1b5;display:flex;gap:14px;margin-top:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#7cc4ff}.bar{display:inline-block;width:10px;height:10px;background:#f5c54288}
-.vals{font-size:11px;color:#aeb9ca;line-height:1.6;margin-top:8px;word-break:break-word}
-footer{color:#93a1b5;font-size:12px;padding:16px;line-height:1.6;max-width:1100px;margin:auto}
+.card{background:#fff;border:1px solid #e3ddd0;box-shadow:0 1px 4px #0000000d;border-radius:14px;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.name{font-weight:700;font-size:17px}.rank{color:#8a94a6;font-size:12px}
+.r{font-size:22px;font-weight:800}.pos{color:#15803d}.neg{color:#dc2626}.mid{color:#b45309}
+.meta{color:#6b7686;font-size:12px;margin:2px 0 8px}svg{width:100%;height:auto;display:block}
+.legend{font-size:12px;color:#6b7686;display:flex;gap:14px;margin-top:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2563eb}.bar{display:inline-block;width:10px;height:10px;background:#f59e0b99}
+.vals{font-size:11px;color:#5b6575;line-height:1.6;margin-top:8px;word-break:break-word}
+footer{color:#6b7686;font-size:12px;padding:16px;line-height:1.6;max-width:1100px;margin:auto}
 @media(max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
 </style></head><body>
 <header><h1>Co-Trend: Price ↑ + Volume ↑</h1>
@@ -28,15 +28,24 @@ document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];
 let dir=1,shown=120,minTurn=1;
 const fmtV=v=>v>=1e7?(v/1e7).toFixed(2)+' cr':v>=1e5?(v/1e5).toFixed(1)+' lakh':v.toLocaleString('en-IN');
 function graph(s){
- const W=340,H=150,P=8;const p=s.p.slice(-s.win),v=s.v.slice(-s.win),dates=DATA.dates.slice(-s.win);
- const pmin=Math.min(...p),pmax=Math.max(...p),vmax=Math.max(...v);
- const X=i=>P+i*(W-2*P)/Math.max(1,p.length-1), Y=val=>H-18-((val-pmin)/((pmax-pmin)||1))*(H-42);
- const bw=(W-2*P)/p.length*0.62;
- let bars=v.map((val,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-18-(val/vmax)*(H-42)).toFixed(1)}" width="${bw.toFixed(1)}" height="${((val/vmax)*(H-42)).toFixed(1)}" fill="#f5c542" opacity="0.45" rx="2"/>`).join('');
+ const W=360,PL=36,PR=36;const p=s.p.slice(-s.win),v=s.v.slice(-s.win),dates=DATA.dates.slice(-s.win);
+ const pmin=Math.min(...p),pmax=Math.max(...p),vmax=Math.max(...v),pad=(pmax-pmin)*0.18||1;
+ const X=i=>PL+i*(W-PL-PR)/Math.max(1,p.length-1);
+ const PT=18,PH=78,VT=122,VH=38,H=190;
+ const Y=val=>PT+PH-((val-(pmin-pad))/((pmax+pad)-(pmin-pad)))*PH;
+ const bw=Math.min(34,(W-PL-PR)/p.length*0.5);
+ let grid=[0,1].map(f=>`<line x1="${PL}" y1="${PT+f*PH}" x2="${W-PR}" y2="${PT+f*PH}" stroke="#eee8da"/>`).join('');
  let pts=p.map((val,i)=>X(i).toFixed(1)+','+Y(val).toFixed(1)).join(' ');
- let dots=p.map((val,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(val).toFixed(1)}" r="3" fill="#7cc4ff"/>`).join('');
- let labels=dates.map((d,i)=>`<text x="${X(i)}" y="${H-4}" fill="#93a1b5" font-size="9" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`).join('');
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.s} price and volume graph">${bars}<polyline points="${pts}" fill="none" stroke="#7cc4ff" stroke-width="2.5"/>${dots}${labels}</svg>`;
+ let area=`M${X(0)},${PT+PH} `+p.map((val,i)=>`L${X(i).toFixed(1)},${Y(val).toFixed(1)}`).join(' ')+` L${X(p.length-1)},${PT+PH} Z`;
+ let dots=p.map((val,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(val).toFixed(1)}" r="3.2" fill="#fff" stroke="#2563eb" stroke-width="2"/>`).join('');
+ let first=p.map((val,i)=>`<text x="${X(i)}" y="${Math.max(11,Y(val)-9)}" fill="#2563eb" font-size="9" font-weight="600" text-anchor="middle">₹${val}</text>`).join('');
+ let last='';
+ let bars=v.map((val,i)=>{const h=Math.max(2,(val/vmax)*VH);return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(VT+VH-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="#f59e0b" opacity="${i===v.length-1?0.95:0.45}" rx="3"/>`}).join('');
+ let vlabs=v.map((val,i)=>`<text x="${X(i)}" y="${(VT+VH-Math.max(2,(val/vmax)*VH)-4).toFixed(1)}" fill="#92400e" font-size="8.5" font-weight="600" text-anchor="middle">${fmtV(val)}</text>`).join('');
+ let vlab=`<text x="${PL}" y="${VT-5}" fill="#b45309" font-size="9.5" font-weight="600">VOLUME</text>`;
+ let plab=`<text x="${PL}" y="11" fill="#2563eb" font-size="9.5" font-weight="600">PRICE</text>`;
+ let labels=dates.map((d,i)=>`<text x="${X(i)}" y="${H-6}" fill="#8a94a6" font-size="9.5" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.s} price and volume graph">${plab}${grid}<polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${first}${last}${vlab}${bars}${vlabs}${labels}</svg>`;
 }
 function render(){
  const q=document.getElementById('q').value.trim().toUpperCase();
@@ -47,9 +56,9 @@ function render(){
  document.getElementById('grid').innerHTML=list.map(s=>{
   const rank=DATA.stocks.indexOf(s)+1;
   const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
-  return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <a class="name" style="color:#e8ecf3;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/finance/quote/${encodeURIComponent(s.s)}:NSE">${s.name||s.s} <span style="color:#93a1b5;font-size:13px">(${s.s}) ↗</span></a></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
+  return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <a class="name" style="color:#1c2430;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/finance/quote/${encodeURIComponent(s.s)}:NSE">${s.name||s.s} <span style="color:#8a94a6;font-size:13px">(${s.s}) ↗</span></a></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
   <div class="meta">Best window: last ${s.win} sessions · Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
-  <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p.slice(-s.win))}–₹${Math.max(...s.p.slice(-s.win))}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v.slice(-s.win)))}</span></div>
+  <div class="legend" style="display:none"><span><span class="dot"></span> Price ₹${Math.min(...s.p.slice(-s.win))}–₹${Math.max(...s.p.slice(-s.win))}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v.slice(-s.win)))}</span></div>
   <div class="vals">Price: ${s.p.slice(-s.win).map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.slice(-s.win).map(fmtV).join(' → ')}</div></article>`;
  }).join('')||'<p>No stock matches.</p>';
  document.getElementById('more').style.display=total>shown?'':'none';
@@ -58,5 +67,5 @@ document.getElementById('q').addEventListener('input',()=>{shown=120;render()});
 document.getElementById('more').onclick=()=>{shown+=120;render()};
 document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{minTurn=+b.dataset.turn;shown=120;document.querySelectorAll('[data-turn]').forEach(x=>x.style.outline=x===b?'2px solid #7cc4ff':'');render()});
 document.getElementById('flip').onclick=e=>{dir*=-1;shown=120;e.target.textContent=dir>0?'Show lowest score first':'Show highest score first';render()};
-document.querySelector('[data-turn="1"]').style.outline='2px solid #7cc4ff';render();
+document.querySelector('[data-turn="1"]').style.outline='2px solid #2563eb';render();
 </script></body></html>
