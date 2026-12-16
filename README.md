@@ -52,3 +52,4 @@ Graph and value lists now show best window only, not all 7 sessions.
 Light theme; graph restyled with gridlines, area fill, price labels on points, rounded volume bars.
 Graph final: light theme, split price/volume panels, data labels on graph, no area fill, header not sticky.
 Chip states (My List, turnover, sort direction) persist in localStorage key cotrend-chips.
+Ranking: score = r x window price change % (negative if r negative, so falling stocks never rank top).
