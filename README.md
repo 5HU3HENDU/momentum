@@ -43,3 +43,6 @@ All NSE EQ stocks (2,514 qualifying, 15 Dec 2026), last 7 sessions (7–15 Dec 2
 ## Price–Volume Correlation (`r.html`)
 
 All NSE EQ stocks traded all last 7 sessions (8–16 Dec 2026, 2,750 stocks): Pearson r between raw closing price and raw volume, sorted descending. Each card: name, r, one graph with price line + volume bars (own scales), actual price/volume values. `build_r.py` regenerates `r-data.json` + `r.html` from cached bhavcopy.
+
+Update 16 Dec night: `r.html` now sorts by co-trend score = min(corr(price,time), corr(volume,time)) over 7 sessions — high only when both price and volume rise; plain price-volume r dropped (it also rewards both-falling). Top: HLEGLAS 0.867; QUICKHEAL -0.575 (volume trend down after 9 Dec peak).
+Liquidity filter: average daily turnover (price x volume, 7d) chips All / >=Rs1cr / >=Rs5cr / >=Rs10cr, default >=Rs1cr/day + price >=Rs20 (1,576 stocks).

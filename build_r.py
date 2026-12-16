@@ -21,7 +21,7 @@ for sym,m in series.items():
  if len(m)<7: continue
  p=[m[d.isoformat()][0] for d in dates]; v=[m[d.isoformat()][1] for d in dates]
  if len(set(p))<2 or len(set(v))<2: continue
- stocks.append({"s":sym,"r":round(corr(p,v),3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"v":[int(x) for x in v]})
+ t=list(range(7)); rp=corr(p,t); rv=corr(v,t); stocks.append({"s":sym,"r":round(min(rp,rv),3),"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
 stocks.sort(key=lambda x:-x["r"])
 data={"dates":[d.isoformat() for d in dates],"stocks":stocks}
 open(os.path.join(BASE,"r-data.json"),"w").write(json.dumps(data))
@@ -29,7 +29,7 @@ print(len(stocks),stocks[0],stocks[-1])
 for s in stocks:
  if s["s"]=="QUICKHEAL": print("QUICKHEAL",s,stocks.index(s)+1)
 html=r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Price–Volume Correlation (r) — Momentum</title>
+<title>Co-Trend Score — Momentum</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0e14;color:#e8ecf3}
 header{position:sticky;top:0;background:#0b0e14ee;backdrop-filter:blur(8px);padding:14px 16px;border-bottom:1px solid #1e2635;z-index:5}
@@ -47,15 +47,15 @@ main{padding:12px;max-width:1100px;margin:auto}.count{color:#93a1b5;font-size:13
 footer{color:#93a1b5;font-size:12px;padding:16px;line-height:1.6;max-width:1100px;margin:auto}
 @media(max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
 </style></head><body>
-<header><h1>Price–Volume Correlation</h1>
-<div class="sub">Raw closing price vs raw volume, last 7 trading days (<span id="dates"></span>). Sorted by Pearson <b>r</b>, highest first. r=+1 price &amp; volume rise together, r=−1 opposite. <a href="index.html">← VP Force ranking</a></div>
-<div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest r first</button><button id="uponly">Price up only: ON</button></div></header>
+<header><h1>Co-Trend: Price ↑ + Volume ↑</h1>
+<div class="sub">Score = min(corr(price, time), corr(volume, time)) over last 7 trading days (<span id="dates"></span>). High only if BOTH price and volume are rising. Sorted highest first. <a href="index.html">← VP Force ranking</a></div>
+<div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest score first</button><button data-turn="0">All turnover</button><button data-turn="1">≥₹1cr/day</button><button data-turn="5">≥₹5cr/day</button><button data-turn="10">≥₹10cr/day</button></div></header>
 <main><div class="count" id="count"></div><div class="grid" id="grid"></div><div style="text-align:center;margin:16px"><button id="more">Show more</button></div></main>
-<footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), same 7 days. r is computed on the raw values, not % changes. Source: NSE bhavcopy.</footer>
+<footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), same 7 days. Score is min of the two trend correlations, raw values. Source: NSE bhavcopy.</footer>
 <script>
 const DATA=__DATA__;
 document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];
-let dir=1,shown=120,upOnly=true;
+let dir=1,shown=120,minTurn=1;
 const fmtV=v=>v>=1e7?(v/1e7).toFixed(2)+' cr':v>=1e5?(v/1e5).toFixed(1)+' lakh':v.toLocaleString('en-IN');
 function graph(s){
  const W=340,H=150,P=8;const p=s.p,v=s.v;
@@ -70,7 +70,7 @@ function graph(s){
 }
 function render(){
  const q=document.getElementById('q').value.trim().toUpperCase();
- let list=DATA.stocks.filter(s=>(!q||s.s.includes(q))&&(!upOnly||s.p7>0));
+ let list=DATA.stocks.filter(s=>(!q||s.s.includes(q))&&s.turn>=minTurn&&s.p[6]>=20);
  if(dir<0)list=[...list].reverse();
  const total=list.length; list=list.slice(0,shown);
  document.getElementById('count').textContent=`Showing ${list.length} of ${total} stocks · ${DATA.stocks.length} total with all 7 sessions`;
@@ -78,7 +78,7 @@ function render(){
   const rank=DATA.stocks.indexOf(s)+1;
   const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
   return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <span class="name">${s.s}</span></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
-  <div class="meta">Latest ₹${s.p[6].toLocaleString('en-IN')} · 7d ${s.p7>=0?'+':''}${s.p7}% · volume ${fmtV(s.v[6])}</div>${graph(s)}
+  <div class="meta">Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
   <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p)}–₹${Math.max(...s.p)}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v))}</span></div>
   <div class="vals">Price: ${s.p.map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.map(fmtV).join(' → ')}</div></article>`;
  }).join('')||'<p>No stock matches.</p>';
@@ -86,9 +86,9 @@ function render(){
 }
 document.getElementById('q').addEventListener('input',()=>{shown=120;render()});
 document.getElementById('more').onclick=()=>{shown+=120;render()};
-document.getElementById('uponly').onclick=e=>{upOnly=!upOnly;shown=120;e.target.textContent='Price up only: '+(upOnly?'ON':'OFF');render()};
-document.getElementById('flip').onclick=e=>{dir*=-1;shown=120;e.target.textContent=dir>0?'Show lowest r first':'Show highest r first';render()};
-render();
+document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{minTurn=+b.dataset.turn;shown=120;document.querySelectorAll('[data-turn]').forEach(x=>x.style.outline=x===b?'2px solid #7cc4ff':'');render()});
+document.getElementById('flip').onclick=e=>{dir*=-1;shown=120;e.target.textContent=dir>0?'Show lowest score first':'Show highest score first';render()};
+document.querySelector('[data-turn="1"]').style.outline='2px solid #7cc4ff';render();
 </script></body></html>'''
 open(os.path.join(BASE,"r.html"),"w").write(html.replace("__DATA__",json.dumps(data)))
 print("r.html bytes",os.path.getsize(os.path.join(BASE,"r.html")))
