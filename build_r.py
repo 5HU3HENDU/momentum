@@ -57,21 +57,21 @@ footer{color:#93a1b5;font-size:12px;padding:16px;line-height:1.6;max-width:1100p
 <div class="sub">For each stock, best window of last 3–7 trading days (<span id="dates"></span>): score = min(corr(price, time), corr(volume, time)) in that window. High only if BOTH price and volume rising. Sorted highest first. <a href="index.html">← VP Force ranking</a></div>
 <div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest score first</button><button data-turn="0">All turnover</button><button data-turn="1">≥₹1cr/day</button><button data-turn="5">≥₹5cr/day</button><button data-turn="10">≥₹10cr/day</button></div></header>
 <main><div class="count" id="count"></div><div class="grid" id="grid"></div><div style="text-align:center;margin:16px"><button id="more">Show more</button></div></main>
-<footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), same 7 days. Score is min of the two trend correlations, raw values. Source: NSE bhavcopy.</footer>
+<footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), best window only. Score is min of the two trend correlations, raw values. Source: NSE bhavcopy.</footer>
 <script>
 const DATA=__DATA__;
 document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];
 let dir=1,shown=120,minTurn=1;
 const fmtV=v=>v>=1e7?(v/1e7).toFixed(2)+' cr':v>=1e5?(v/1e5).toFixed(1)+' lakh':v.toLocaleString('en-IN');
 function graph(s){
- const W=340,H=150,P=8;const p=s.p,v=s.v;
+ const W=340,H=150,P=8;const p=s.p.slice(-s.win),v=s.v.slice(-s.win),dates=DATA.dates.slice(-s.win);
  const pmin=Math.min(...p),pmax=Math.max(...p),vmax=Math.max(...v);
- const X=i=>P+i*(W-2*P)/6, Y=val=>H-18-((val-pmin)/((pmax-pmin)||1))*(H-42);
- const bw=(W-2*P)/7*0.62;
+ const X=i=>P+i*(W-2*P)/Math.max(1,p.length-1), Y=val=>H-18-((val-pmin)/((pmax-pmin)||1))*(H-42);
+ const bw=(W-2*P)/p.length*0.62;
  let bars=v.map((val,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-18-(val/vmax)*(H-42)).toFixed(1)}" width="${bw.toFixed(1)}" height="${((val/vmax)*(H-42)).toFixed(1)}" fill="#f5c542" opacity="0.45" rx="2"/>`).join('');
  let pts=p.map((val,i)=>X(i).toFixed(1)+','+Y(val).toFixed(1)).join(' ');
  let dots=p.map((val,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(val).toFixed(1)}" r="3" fill="#7cc4ff"/>`).join('');
- let labels=DATA.dates.map((d,i)=>`<text x="${X(i)}" y="${H-4}" fill="#93a1b5" font-size="9" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`).join('');
+ let labels=dates.map((d,i)=>`<text x="${X(i)}" y="${H-4}" fill="#93a1b5" font-size="9" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`).join('');
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.s} price and volume graph">${bars}<polyline points="${pts}" fill="none" stroke="#7cc4ff" stroke-width="2.5"/>${dots}${labels}</svg>`;
 }
 function render(){
@@ -85,8 +85,8 @@ function render(){
   const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
   return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <a class="name" style="color:#e8ecf3;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/finance/quote/${encodeURIComponent(s.s)}:NSE">${s.name||s.s} <span style="color:#93a1b5;font-size:13px">(${s.s}) ↗</span></a></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
   <div class="meta">Best window: last ${s.win} sessions · Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
-  <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p)}–₹${Math.max(...s.p)}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v))}</span></div>
-  <div class="vals">Price: ${s.p.map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.map(fmtV).join(' → ')}</div></article>`;
+  <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p.slice(-s.win))}–₹${Math.max(...s.p.slice(-s.win))}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v.slice(-s.win)))}</span></div>
+  <div class="vals">Price: ${s.p.slice(-s.win).map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.slice(-s.win).map(fmtV).join(' → ')}</div></article>`;
  }).join('')||'<p>No stock matches.</p>';
  document.getElementById('more').style.display=total>shown?'':'none';
 }

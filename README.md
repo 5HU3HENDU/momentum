@@ -48,3 +48,4 @@ Update 16 Dec night: `r.html` now sorts by co-trend score = min(corr(price,time)
 Liquidity filter: average daily turnover (price x volume, 7d) chips All / >=Rs1cr / >=Rs5cr / >=Rs10cr, default >=Rs1cr/day + price >=Rs20 (1,576 stocks).
 Cards show full company name (NSE EQUITY_L.csv) + symbol; clicking opens Google Finance quote SYMBOL:NSE. Search matches name or symbol.
 Score now best window: max over last 3-7 sessions of min(corr(price,time),corr(volume,time)), window shown on card. Note 3-day window wins most often.
+Graph and value lists now show best window only, not all 7 sessions.
