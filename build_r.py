@@ -1,6 +1,12 @@
 import os,csv,json,math,datetime
 BASE=os.path.expanduser("~/workspace/momentum"); CACHE=os.path.join(BASE,"bhavcopy")
 dates=[datetime.date(2026,12,d) for d in (8,9,10,11,14,15,16)]
+names={}
+try:
+ with open(os.path.join(BASE,"equity_l.csv"),newline="",encoding="utf-8",errors="ignore") as f:
+  for row in csv.DictReader(f):
+   names[row["SYMBOL"].strip()]=row["NAME OF COMPANY"].strip()
+except FileNotFoundError: pass
 series={}
 for d in dates:
  fn=os.path.join(CACHE,d.strftime("%d%m%Y")+".csv")
@@ -21,7 +27,7 @@ for sym,m in series.items():
  if len(m)<7: continue
  p=[m[d.isoformat()][0] for d in dates]; v=[m[d.isoformat()][1] for d in dates]
  if len(set(p))<2 or len(set(v))<2: continue
- t=list(range(7)); rp=corr(p,t); rv=corr(v,t); stocks.append({"s":sym,"r":round(min(rp,rv),3),"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
+ t=list(range(7)); rp=corr(p,t); rv=corr(v,t); stocks.append({"s":sym,"name":names.get(sym,sym),"r":round(min(rp,rv),3),"rp":round(rp,3),"rv":round(rv,3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"turn":round(sum(a*b for a,b in zip(p,v))/7/1e7,2),"v":[int(x) for x in v]})
 stocks.sort(key=lambda x:-x["r"])
 data={"dates":[d.isoformat() for d in dates],"stocks":stocks}
 open(os.path.join(BASE,"r-data.json"),"w").write(json.dumps(data))
@@ -70,14 +76,14 @@ function graph(s){
 }
 function render(){
  const q=document.getElementById('q').value.trim().toUpperCase();
- let list=DATA.stocks.filter(s=>(!q||s.s.includes(q))&&s.turn>=minTurn&&s.p[6]>=20);
+ let list=DATA.stocks.filter(s=>(!q||s.s.includes(q)||(s.name||'').toUpperCase().includes(q))&&s.turn>=minTurn&&s.p[6]>=20);
  if(dir<0)list=[...list].reverse();
  const total=list.length; list=list.slice(0,shown);
  document.getElementById('count').textContent=`Showing ${list.length} of ${total} stocks · ${DATA.stocks.length} total with all 7 sessions`;
  document.getElementById('grid').innerHTML=list.map(s=>{
   const rank=DATA.stocks.indexOf(s)+1;
   const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
-  return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <span class="name">${s.s}</span></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
+  return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <a class="name" style="color:#e8ecf3;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/finance/quote/${encodeURIComponent(s.s)}:NSE">${s.name||s.s} <span style="color:#93a1b5;font-size:13px">(${s.s}) ↗</span></a></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
   <div class="meta">Price trend ${s.rp>=0?'+':''}${s.rp.toFixed(3)} · Volume trend ${s.rv>=0?'+':''}${s.rv.toFixed(3)} · 7d ${s.p7>=0?'+':''}${s.p7}% · ₹${s.p[6].toLocaleString('en-IN')} · turnover ₹${s.turn}cr/day</div>${graph(s)}
   <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p)}–₹${Math.max(...s.p)}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v))}</span></div>
   <div class="vals">Price: ${s.p.map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.map(fmtV).join(' → ')}</div></article>`;

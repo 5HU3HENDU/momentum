@@ -46,3 +46,4 @@ All NSE EQ stocks traded all last 7 sessions (8–16 Dec 2026, 2,750 stocks): Pe
 
 Update 16 Dec night: `r.html` now sorts by co-trend score = min(corr(price,time), corr(volume,time)) over 7 sessions — high only when both price and volume rise; plain price-volume r dropped (it also rewards both-falling). Top: HLEGLAS 0.867; QUICKHEAL -0.575 (volume trend down after 9 Dec peak).
 Liquidity filter: average daily turnover (price x volume, 7d) chips All / >=Rs1cr / >=Rs5cr / >=Rs10cr, default >=Rs1cr/day + price >=Rs20 (1,576 stocks).
+Cards show full company name (NSE EQUITY_L.csv) + symbol; clicking opens Google Finance quote SYMBOL:NSE. Search matches name or symbol.
