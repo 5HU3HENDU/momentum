@@ -1,0 +1,94 @@
+import os,csv,json,math,datetime
+BASE=os.path.expanduser("~/workspace/momentum"); CACHE=os.path.join(BASE,"bhavcopy")
+dates=[datetime.date(2026,12,d) for d in (8,9,10,11,14,15,16)]
+series={}
+for d in dates:
+ fn=os.path.join(CACHE,d.strftime("%d%m%Y")+".csv")
+ with open(fn,newline='',encoding='utf-8',errors='ignore') as f:
+  for row in csv.DictReader(f):
+   row={k.strip():(v.strip() if isinstance(v,str) else v) for k,v in row.items() if k}
+   if row.get("SERIES")!="EQ": continue
+   try: close=float(row["CLOSE_PRICE"]); vol=float(row["TTL_TRD_QNTY"])
+   except: continue
+   if close<=0: continue
+   series.setdefault(row["SYMBOL"],{})[d.isoformat()]=(close,vol)
+def corr(x,y):
+ mx=sum(x)/len(x); my=sum(y)/len(y)
+ den=math.sqrt(sum((a-mx)**2 for a in x)*sum((b-my)**2 for b in y))
+ return sum((a-mx)*(b-my) for a,b in zip(x,y))/den if den else 0
+stocks=[]
+for sym,m in series.items():
+ if len(m)<7: continue
+ p=[m[d.isoformat()][0] for d in dates]; v=[m[d.isoformat()][1] for d in dates]
+ if len(set(p))<2 or len(set(v))<2: continue
+ stocks.append({"s":sym,"r":round(corr(p,v),3),"p":p,"p7":round((p[-1]/p[0]-1)*100,2),"v":[int(x) for x in v]})
+stocks.sort(key=lambda x:-x["r"])
+data={"dates":[d.isoformat() for d in dates],"stocks":stocks}
+open(os.path.join(BASE,"r-data.json"),"w").write(json.dumps(data))
+print(len(stocks),stocks[0],stocks[-1])
+for s in stocks:
+ if s["s"]=="QUICKHEAL": print("QUICKHEAL",s,stocks.index(s)+1)
+html=r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price–Volume Correlation (r) — Momentum</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0e14;color:#e8ecf3}
+header{position:sticky;top:0;background:#0b0e14ee;backdrop-filter:blur(8px);padding:14px 16px;border-bottom:1px solid #1e2635;z-index:5}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#93a1b5;font-size:13px;line-height:1.45}.sub a{color:#7cc4ff}
+.controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}input{flex:1;min-width:180px;padding:11px 12px;border-radius:10px;border:1px solid #2a364a;background:#121826;color:#fff;font-size:16px}
+button{padding:11px 14px;border-radius:10px;border:1px solid #2a364a;background:#182135;color:#e8ecf3;font-size:14px;cursor:pointer}
+main{padding:12px;max-width:1100px;margin:auto}.count{color:#93a1b5;font-size:13px;margin:4px 4px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:#121826;border:1px solid #1e2635;border-radius:14px;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.name{font-weight:700;font-size:17px}.rank{color:#93a1b5;font-size:12px}
+.r{font-size:22px;font-weight:800}.pos{color:#35d07f}.neg{color:#ff6b6b}.mid{color:#f5c542}
+.meta{color:#93a1b5;font-size:12px;margin:2px 0 8px}svg{width:100%;height:auto;display:block}
+.legend{font-size:12px;color:#93a1b5;display:flex;gap:14px;margin-top:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#7cc4ff}.bar{display:inline-block;width:10px;height:10px;background:#f5c54288}
+.vals{font-size:11px;color:#aeb9ca;line-height:1.6;margin-top:8px;word-break:break-word}
+footer{color:#93a1b5;font-size:12px;padding:16px;line-height:1.6;max-width:1100px;margin:auto}
+@media(max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:18px}}
+</style></head><body>
+<header><h1>Price–Volume Correlation</h1>
+<div class="sub">Raw closing price vs raw volume, last 7 trading days (<span id="dates"></span>). Sorted by Pearson <b>r</b>, highest first. r=+1 price &amp; volume rise together, r=−1 opposite. <a href="index.html">← VP Force ranking</a></div>
+<div class="controls"><input id="q" placeholder="Search stock…" autocomplete="off"><button id="flip">Show lowest r first</button><button id="uponly">Price up only: ON</button></div></header>
+<main><div class="count" id="count"></div><div class="grid" id="grid"></div><div style="text-align:center;margin:16px"><button id="more">Show more</button></div></main>
+<footer>Each graph: blue line = actual closing price (own scale), yellow bars = actual volume (own scale), same 7 days. r is computed on the raw values, not % changes. Source: NSE bhavcopy.</footer>
+<script>
+const DATA=__DATA__;
+document.getElementById('dates').textContent=DATA.dates[0]+' to '+DATA.dates[6];
+let dir=1,shown=120,upOnly=true;
+const fmtV=v=>v>=1e7?(v/1e7).toFixed(2)+' cr':v>=1e5?(v/1e5).toFixed(1)+' lakh':v.toLocaleString('en-IN');
+function graph(s){
+ const W=340,H=150,P=8;const p=s.p,v=s.v;
+ const pmin=Math.min(...p),pmax=Math.max(...p),vmax=Math.max(...v);
+ const X=i=>P+i*(W-2*P)/6, Y=val=>H-18-((val-pmin)/((pmax-pmin)||1))*(H-42);
+ const bw=(W-2*P)/7*0.62;
+ let bars=v.map((val,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-18-(val/vmax)*(H-42)).toFixed(1)}" width="${bw.toFixed(1)}" height="${((val/vmax)*(H-42)).toFixed(1)}" fill="#f5c542" opacity="0.45" rx="2"/>`).join('');
+ let pts=p.map((val,i)=>X(i).toFixed(1)+','+Y(val).toFixed(1)).join(' ');
+ let dots=p.map((val,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(val).toFixed(1)}" r="3" fill="#7cc4ff"/>`).join('');
+ let labels=DATA.dates.map((d,i)=>`<text x="${X(i)}" y="${H-4}" fill="#93a1b5" font-size="9" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.s} price and volume graph">${bars}<polyline points="${pts}" fill="none" stroke="#7cc4ff" stroke-width="2.5"/>${dots}${labels}</svg>`;
+}
+function render(){
+ const q=document.getElementById('q').value.trim().toUpperCase();
+ let list=DATA.stocks.filter(s=>(!q||s.s.includes(q))&&(!upOnly||s.p7>0));
+ if(dir<0)list=[...list].reverse();
+ const total=list.length; list=list.slice(0,shown);
+ document.getElementById('count').textContent=`Showing ${list.length} of ${total} stocks · ${DATA.stocks.length} total with all 7 sessions`;
+ document.getElementById('grid').innerHTML=list.map(s=>{
+  const rank=DATA.stocks.indexOf(s)+1;
+  const cls=s.r>=0.5?'pos':s.r<=-0.5?'neg':'mid';
+  return `<article class="card"><div class="top"><div><span class="rank">#${rank}</span> <span class="name">${s.s}</span></div><div class="r ${cls}">${s.r>=0?'+':''}${s.r.toFixed(3)}</div></div>
+  <div class="meta">Latest ₹${s.p[6].toLocaleString('en-IN')} · 7d ${s.p7>=0?'+':''}${s.p7}% · volume ${fmtV(s.v[6])}</div>${graph(s)}
+  <div class="legend"><span><span class="dot"></span> Price ₹${Math.min(...s.p)}–₹${Math.max(...s.p)}</span><span><span class="bar"></span> Volume max ${fmtV(Math.max(...s.v))}</span></div>
+  <div class="vals">Price: ${s.p.map(x=>'₹'+x).join(' → ')}<br>Volume: ${s.v.map(fmtV).join(' → ')}</div></article>`;
+ }).join('')||'<p>No stock matches.</p>';
+ document.getElementById('more').style.display=total>shown?'':'none';
+}
+document.getElementById('q').addEventListener('input',()=>{shown=120;render()});
+document.getElementById('more').onclick=()=>{shown+=120;render()};
+document.getElementById('uponly').onclick=e=>{upOnly=!upOnly;shown=120;e.target.textContent='Price up only: '+(upOnly?'ON':'OFF');render()};
+document.getElementById('flip').onclick=e=>{dir*=-1;shown=120;e.target.textContent=dir>0?'Show lowest r first':'Show highest r first';render()};
+render();
+</script></body></html>'''
+open(os.path.join(BASE,"r.html"),"w").write(html.replace("__DATA__",json.dumps(data)))
+print("r.html bytes",os.path.getsize(os.path.join(BASE,"r.html")))

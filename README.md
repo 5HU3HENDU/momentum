@@ -39,3 +39,7 @@ All NSE EQ stocks (2,514 qualifying, 15 Dec 2026), last 7 sessions (7–15 Dec 2
 - Quick Heal ranks **#1, AUC 21,185**. Reliance #2,200, AUC -6.2.
 - Data: NSE bhavcopy (`sec_bhavdata_full`), cached locally in `bhavcopy/` (not pushed). Holiday files duplicate previous session — deduped by hash in `build_all.py`.
 - `build_all.py` regenerates `all-data.json`; data is embedded in `index.html` for portability.
+
+## Price–Volume Correlation (`r.html`)
+
+All NSE EQ stocks traded all last 7 sessions (8–16 Dec 2026, 2,750 stocks): Pearson r between raw closing price and raw volume, sorted descending. Each card: name, r, one graph with price line + volume bars (own scales), actual price/volume values. `build_r.py` regenerates `r-data.json` + `r.html` from cached bhavcopy.
