@@ -1,14 +1,13 @@
 name: Daily co-trend refresh (r.html)
 
 # Rebuilds r.html + r-data.json from the NSE bhavcopy.
-# NSE publishes the day's full bhavcopy around 18:25 IST, so the 17:00 IST run
-# carries whatever session is newest at that moment and the 18:45 IST run picks
-# up the day's own close once it is out. A run with no new session changes nothing.
+# NSE publishes the day's full bhavcopy around 18:25 IST, so the single 20:00 IST
+# run always has that day's close to work with. A run with no new session
+# changes nothing.
 
 on:
   schedule:
-    - cron: '30 11 * * 1-5'   # 17:00 IST, Monday to Friday
-    - cron: '15 13 * * 1-5'   # 18:45 IST, top-up once the day's bhavcopy is published
+    - cron: '30 14 * * 1-5'   # 20:00 IST, Monday to Friday
   push:
   workflow_dispatch:
 
@@ -23,7 +22,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Rebuild r.html from NSE bhavcopy
         run: python3 refresh_r.py
