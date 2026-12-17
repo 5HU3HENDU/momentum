@@ -83,6 +83,30 @@ def bhavcopy(day):
     return None
 
 
+def wait_for_today(minutes):
+    """Wait for the day's bhavcopy when NSE publishes late.
+
+    NSE's publication time moves around (18:25 one day, past 20:00 another), so the
+    scheduled run waits for the day's own file instead of publishing yesterday's again.
+    """
+    if minutes <= 0:
+        return
+    today = datetime.datetime.now(IST).date()
+    if today.weekday() > 4:
+        return
+    deadline = time.time() + minutes * 60
+    while True:
+        if bhavcopy(today):
+            log("  today's bhavcopy (%s) is published" % today)
+            return
+        left = int((deadline - time.time()) / 60)
+        if left <= 0:
+            log("  gave up waiting for today's bhavcopy after %d minutes" % minutes)
+            return
+        log("  today's bhavcopy not published yet; waiting 3 min (up to %d min more)" % left)
+        time.sleep(180)
+
+
 def sessions(count=WINDOW):
     """The last `count` distinct trading sessions, oldest first."""
     today = datetime.datetime.now(IST).date()
@@ -233,6 +257,7 @@ def main():
     old = json.load(open(data_path, encoding="utf-8")) if os.path.exists(data_path) else {}
     mylist = old.get("mylist") or []
 
+    wait_for_today(int(os.environ.get("WAIT_MINUTES") or 0))
     log("sessions:")
     sess = sessions()
     log("  window %s -> %s" % (sess[0][0], sess[-1][0]))
