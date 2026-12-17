@@ -7,7 +7,9 @@ name: Daily co-trend refresh (r.html)
 
 on:
   schedule:
-    - cron: '30 14 * * 1-5'   # 20:00 IST, Monday to Friday
+    - cron: '30 14 * * 1-5'   # 20:00 IST, Monday to Friday - the update he sees
+    - cron: '10 15 * * 1-5'   # 20:40 IST backstop, in case GitHub drops or delays the 20:00 fire;
+                              # it publishes only if the page still has no new session
   push:
   workflow_dispatch:
 
@@ -27,7 +29,7 @@ jobs:
 
       - name: Rebuild r.html from NSE bhavcopy
         env:
-          WAIT_MINUTES: '75'   # wait up to 75 min for a late bhavcopy, then build with what exists
+          WAIT_MINUTES: '40'   # wait up to 40 min for a late bhavcopy, then build with what exists
         run: python3 refresh_r.py
 
       - name: Commit if the data moved
