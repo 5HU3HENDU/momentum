@@ -107,29 +107,44 @@ def wait_for_today(minutes):
         time.sleep(180)
 
 
+def session_date(data):
+    """The trading date the file itself declares (DATE1), not the file name.
+
+    NSE republishes the previous session's file under a holiday's date, so the file
+    name cannot be trusted; DATE1 always names the session its rows belong to.
+    """
+    try:
+        row = data.decode("utf-8", "ignore").split("\n", 2)[1]
+        return datetime.datetime.strptime(row.split(",")[2].strip(), "%d-%b-%Y").date()
+    except (IndexError, ValueError):
+        return None
+
+
 def sessions(count=WINDOW):
-    """The last `count` distinct trading sessions, oldest first."""
+    """The last `count` trading sessions, oldest first, keyed by the date inside each file."""
     today = datetime.datetime.now(IST).date()
-    kept, seen = [], set()
-    for back in range(0, 25):
+    found = {}
+    for back in range(0, 40):
         day = today - datetime.timedelta(days=back)
         if day.weekday() > 4:
             continue
         data = bhavcopy(day)
         if not data:
-            log("  no bhavcopy for %s (weekend, holiday or not published yet)" % day)
+            log("  no bhavcopy published for %s" % day)
             continue
-        digest = hashlib.md5(data).hexdigest()
-        if digest in seen:
-            log("  %s duplicates an earlier session's file (holiday) - skipped" % day)
+        real = session_date(data)
+        if not real:
+            log("  %s: file has no readable DATE1 - skipped" % day)
             continue
-        seen.add(digest)
-        kept.append((day, data))
-        if len(kept) == count:
+        if real != day:
+            log("  %s: file carries the %s session (holiday republish) - filed under %s"
+                % (day, real, real))
+        found.setdefault(real, data)
+        if len(found) == count:
             break
-    if len(kept) < count:
-        raise SystemExit("only found %d of %d sessions" % (len(kept), count))
-    return list(reversed(kept))
+    if len(found) < count:
+        raise SystemExit("only found %d of %d sessions" % (len(found), count))
+    return sorted(found.items())[-count:]
 
 
 def company_names():
