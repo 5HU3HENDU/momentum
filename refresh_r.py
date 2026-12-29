@@ -46,6 +46,9 @@ def summary(text):
             f.write(text + "\n")
 
 
+THROTTLED = {"hit": False}
+
+
 def fetch(url, tries=3):
     """Return bytes, or None when the file is not there / not usable."""
     for i in range(tries):
@@ -63,6 +66,7 @@ def fetch(url, tries=3):
             log("  http %s on %s (try %d)" % (e.code, url, i + 1))
             if e.code in (403, 429):
                 # NSE throttles a runner that asks too often; back off properly
+                THROTTLED["hit"] = True
                 time.sleep(20 * (i + 1))
                 continue
         except Exception as e:
@@ -102,6 +106,10 @@ def wait_for_today(minutes):
     while True:
         if bhavcopy(today):
             log("  today's bhavcopy (%s) is published" % today)
+            return
+        if THROTTLED["hit"]:
+            log("  NSE is refusing our requests (403/429), not withholding the file; "
+                "stopping the wait and building with what is already available")
             return
         left = int((deadline - time.time()) / 60)
         if left <= 0:
