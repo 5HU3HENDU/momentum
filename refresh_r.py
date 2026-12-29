@@ -61,6 +61,10 @@ def fetch(url, tries=3):
             if e.code == 404:
                 return None
             log("  http %s on %s (try %d)" % (e.code, url, i + 1))
+            if e.code in (403, 429):
+                # NSE throttles a runner that asks too often; back off properly
+                time.sleep(20 * (i + 1))
+                continue
         except Exception as e:
             log("  %s on %s (try %d)" % (e, url, i + 1))
         time.sleep(2 + 2 * i)
@@ -124,14 +128,21 @@ def sessions(count=WINDOW):
     """The last `count` trading sessions, oldest first, keyed by the date inside each file."""
     today = datetime.datetime.now(IST).date()
     found = {}
+    misses = 0
     for back in range(0, 40):
         day = today - datetime.timedelta(days=back)
         if day.weekday() > 4:
             continue
         data = bhavcopy(day)
         if not data:
-            log("  no bhavcopy published for %s" % day)
+            misses += 1
+            log("  no bhavcopy published for %s (%d weekday in a row)" % (day, misses))
+            if misses >= 3:
+                raise SystemExit("three weekdays in a row with no usable file - stopping "
+                                 "rather than hammering NSE; nothing was published")
             continue
+        misses = 0
+        time.sleep(1.5)   # space the requests out; NSE throttles bursts
         real = session_date(data)
         if not real:
             log("  %s: file has no readable DATE1 - skipped" % day)
