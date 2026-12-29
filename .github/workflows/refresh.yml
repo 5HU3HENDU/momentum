@@ -1,15 +1,13 @@
 name: Daily co-trend refresh (r.html)
 
 # Rebuilds r.html + r-data.json from the NSE bhavcopy.
-# NSE's publication time for the day's full bhavcopy moves around (about 18:25 on
-# some days, past 20:00 on others), so the 20:00 IST run waits for that day's own
-# file before building. A run with no new session changes nothing.
+# Started on demand, not on a timer: GitHub's scheduler on this repo runs hours
+# late, and two late fires in one morning tripped NSE's throttling. The daily
+# 20:10 IST Instinct wake starts this run and verifies the page afterwards.
+# NSE publishes the day's bhavcopy any time between about 18:25 and 20:25 IST,
+# so the run waits for that day's own file before building.
 
 on:
-  schedule:
-    - cron: '30 14 * * 1-5'   # 20:00 IST, Monday to Friday - the update he sees
-    - cron: '10 15 * * 1-5'   # 20:40 IST backstop, in case GitHub drops or delays the 20:00 fire;
-                              # it publishes only if the page still has no new session
   push:
   workflow_dispatch:
 
@@ -26,6 +24,14 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+
+      - name: Restore the bhavcopy cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/bhavcopy-cache
+          key: bhavcopy-${{ github.run_id }}
+          restore-keys: |
+            bhavcopy-
 
       - name: Rebuild r.html from NSE bhavcopy
         env:
